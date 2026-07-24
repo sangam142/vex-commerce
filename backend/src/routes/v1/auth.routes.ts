@@ -21,4 +21,9 @@ router.post('/reset-password', otpLimiter, validate(resetPasswordSchema), auth.r
 router.post('/2fa/setup', requireAuth, auth.setupTwoFactor);
 router.post('/2fa/enable', requireAuth, auth.enableTwoFactor);
 
+// OAuth social login — full-page browser redirects, so no JSON validation here.
+router.get('/oauth/providers', auth.oauthProviders);
+router.get('/oauth/:provider', authLimiter, auth.oauthStart);
+router.get('/oauth/:provider/callback', auth.oauthCallback);
+
 export default router;
