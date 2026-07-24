@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useEffect, useRef, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Ticket, CreditCard, Banknote, CheckCircle2, XCircle } from 'lucide-react';
 import { api, apiError } from '../lib/api';
@@ -13,11 +13,12 @@ const EMPTY = { fullName: '', phone: '', line1: '', line2: '', city: '', state: 
 export default function Checkout() {
   const toast = useToast();
   const navigate = useNavigate();
+  const location = useLocation();
   const queryClient = useQueryClient();
   const [addressId, setAddressId] = useState<string | 'new'>('new');
   const [form, setForm] = useState(EMPTY);
   const [paymentMethod, setPaymentMethod] = useState<'cod' | 'mock'>('cod');
-  const [couponCode, setCouponCode] = useState('');
+  const [couponCode, setCouponCode] = useState((location.state as { coupon?: string })?.coupon || '');
   const [discount, setDiscount] = useState<number | null>(null);
   const [placedOrder, setPlacedOrder] = useState<Order | null>(null);
   const [paymentId, setPaymentId] = useState<string | null>(null);
@@ -44,6 +45,14 @@ export default function Checkout() {
     onError: (e) => { setDiscount(null); toast(apiError(e), 'err'); },
   });
 
+  // Auto-apply a coupon carried over from the cart page, once the subtotal is known.
+  const autoApplied = useRef(false);
+  useEffect(() => {
+    if (!autoApplied.current && couponCode && subtotal > 0 && discount === null) {
+      autoApplied.current = true;
+      applyCoupon.mutate();
+    }
+  }, [couponCode, subtotal, discount, applyCoupon]);
 
   const placeOrder = useMutation({
     mutationFn: async () => {
@@ -156,14 +165,33 @@ export default function Checkout() {
             <div className="flex justify-between"><span>Shipping</span><span>{shipping === 0 ? 'Free' : inr(shipping)}</span></div>
             <div className="mt-2 flex justify-between border-t border-white/10 pt-2 text-base font-semibold text-white"><span>Total</span><span>{inr(total)}</span></div>
           </div>
-          <div className="mt-4 flex gap-2">
-            <div className="relative flex-1">
-              <Ticket size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500" />
-              <input value={couponCode} onChange={(e) => { setCouponCode(e.target.value.toUpperCase()); setDiscount(null); }} placeholder="Coupon code" className="input pl-8 uppercase" />
-            </div>
-            <button className="btn-ghost !px-4" disabled={!couponCode || applyCoupon.isPending} onClick={() => applyCoupon.mutate()}>Apply</button>
+          <div className="mt-4 border-t border-white/10 pt-4">
+            <p className="label flex items-center gap-1.5"><Ticket size={13} /> Have a coupon?</p>
+            {effectiveDiscount > 0 ? (
+              <div className="flex items-center justify-between rounded-lg border border-green-500/30 bg-green-500/10 px-3 py-2.5">
+                <span className="flex items-center gap-2 text-sm">
+                  <CheckCircle2 size={15} className="text-green-400" />
+                  <span className="font-medium uppercase">{couponCode}</span>
+                  <span className="text-green-400">applied</span>
+                </span>
+                <button className="text-xs text-gray-400 hover:text-white" onClick={() => { setDiscount(null); setCouponCode(''); }}>Remove</button>
+              </div>
+            ) : (
+              <div className="flex gap-2">
+                <div className="relative flex-1">
+                  <Ticket size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500" />
+                  <input value={couponCode}
+                    onChange={(e) => { setCouponCode(e.target.value.toUpperCase()); setDiscount(null); }}
+                    onKeyDown={(e) => { if (e.key === 'Enter' && couponCode) applyCoupon.mutate(); }}
+                    placeholder="e.g. WELCOME10" className="input pl-8 uppercase tracking-wider" />
+                </div>
+                <button className="btn-ghost !px-5" disabled={!couponCode || applyCoupon.isPending} onClick={() => applyCoupon.mutate()}>
+                  {applyCoupon.isPending ? 'Applying…' : 'Apply'}
+                </button>
+              </div>
+            )}
+            <p className="mt-2 text-xs text-gray-500">Try <b className="text-gray-400">WELCOME10</b>, <b className="text-gray-400">FLAT200</b> or <b className="text-gray-400">MEGA25</b> — seeded demo codes.</p>
           </div>
-          <p className="mt-2 text-xs text-gray-500">Try WELCOME10, FLAT200 or MEGA25 (seeded).</p>
           <button className="btn-primary mt-4 w-full" disabled={placeOrder.isPending} onClick={() => placeOrder.mutate()}>
             {paymentMethod === 'cod' ? 'Place order' : 'Place order & pay'}
           </button>

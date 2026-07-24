@@ -18,7 +18,7 @@ function AnimatedHeadline() {
   }, []);
   let index = 0;
   return (
-    <h1 className="text-4xl font-light leading-tight tracking-tight text-white md:text-6xl">
+    <h1 className="on-media text-4xl font-light leading-tight tracking-tight md:text-6xl">
       {HEADLINE.map((line, li) => (
         <span key={li} className="block">
           {line.split('').map((ch, ci) => {
@@ -47,19 +47,19 @@ export default function Home() {
   const topCategories = useMemo(() => (categories ?? []).filter((c) => !c.parent).slice(0, 6), [categories]);
 
   return (
-    <div className="-mt-[76px]">
+    <div className="-mt-[96px]">
       <section className="relative flex min-h-screen flex-col justify-end overflow-hidden">
         <video className="absolute inset-0 h-full w-full object-cover" src={VIDEO} autoPlay muted loop playsInline />
-        <div className="relative mx-auto w-full max-w-7xl px-6 pb-16 pt-40">
+        <div className="on-media relative mx-auto w-full max-w-7xl px-6 pb-16 pt-40">
           <div className="grid items-end gap-10 md:grid-cols-2">
             <div>
-              <p className="fade-up mb-4 text-xs uppercase tracking-[0.35em] text-gray-300" style={{ animationDelay: '800ms' }}>
+              <p className="on-media-dim fade-up mb-4 text-xs uppercase tracking-[0.35em]" style={{ animationDelay: '800ms' }}>
                 Shop. Sell. Scale.
               </p>
               <AnimatedHeadline />
             </div>
             <div className="md:justify-self-end">
-              <p className="fade-up max-w-sm text-sm leading-relaxed text-gray-300" style={{ animationDelay: '1200ms' }}>
+              <p className="on-media-dim fade-up max-w-sm text-sm leading-relaxed" style={{ animationDelay: '1200ms' }}>
                 A multi-vendor marketplace with live order tracking, secure payments and thousands of products from independent sellers.
               </p>
               <div className="fade-up mt-6 flex gap-3" style={{ animationDelay: '1400ms' }}>
@@ -108,7 +108,7 @@ export default function Home() {
         </div>
         {isLoading ? <Spinner /> : (
           <div className="mt-6 grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4">
-            {(featured ?? []).map((p) => <ProductCard key={p._id} product={p} />)}
+            {(featured ?? []).map((p, i) => <ProductCard key={p._id} product={p} index={i} />)}
           </div>
         )}
       </section>

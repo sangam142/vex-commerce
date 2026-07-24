@@ -2,12 +2,59 @@
 @tailwind components;
 @tailwind utilities;
 
+/* ---- Theme tokens ---------------------------------------------------------
+   Dark is the default. `<html data-theme="light">` (set by lib/theme.ts) flips
+   the tokens below and the neutral-utility overrides further down, so the whole
+   storefront switches without touching every component. */
+:root {
+  --page-bg: #000000;
+  --text-strong: #ffffff;
+  --text-muted: #9ca3af;
+  --glass-bg: rgba(0, 0, 0, 0.4);
+  --nav-bg: rgba(0, 0, 0, 0.2);
+  --glass-b1: rgba(255, 255, 255, 0.35);
+  --glass-b2: rgba(255, 255, 255, 0.06);
+  --glass-b3: rgba(255, 255, 255, 0.22);
+  --surface: rgba(255, 255, 255, 0.05);
+  --surface-strong: rgba(255, 255, 255, 0.1);
+  --hairline: rgba(255, 255, 255, 0.1);
+  --input-bg: rgba(255, 255, 255, 0.05);
+  --input-border: rgba(255, 255, 255, 0.1);
+  --input-focus: rgba(255, 255, 255, 0.4);
+  --panel-bg: #14141a;
+  --accent: #ffffff;
+  --accent-fg: #000000;
+  --accent-hover: #e5e7eb;
+  --shadow-hover: 0 18px 40px -18px rgba(0, 0, 0, 0.85);
+}
+:root[data-theme='light'] {
+  --page-bg: #f4f4f5;
+  --text-strong: #0b0b0c;
+  --text-muted: #52525b;
+  --glass-bg: rgba(255, 255, 255, 0.75);
+  --nav-bg: rgba(255, 255, 255, 0.45);
+  --glass-b1: rgba(0, 0, 0, 0.14);
+  --glass-b2: rgba(0, 0, 0, 0.03);
+  --glass-b3: rgba(0, 0, 0, 0.08);
+  --surface: rgba(0, 0, 0, 0.035);
+  --surface-strong: rgba(0, 0, 0, 0.06);
+  --hairline: rgba(0, 0, 0, 0.1);
+  --input-bg: rgba(0, 0, 0, 0.03);
+  --input-border: rgba(0, 0, 0, 0.12);
+  --input-focus: rgba(0, 0, 0, 0.45);
+  --panel-bg: #ffffff;
+  --accent: #111114;
+  --accent-fg: #fafafa;
+  --accent-hover: #27272a;
+  --shadow-hover: 0 18px 40px -20px rgba(0, 0, 0, 0.28);
+}
+
 html { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
-body { @apply bg-black text-white font-sans; }
+body { @apply font-sans; background: var(--page-bg); color: var(--text-strong); transition: background-color 0.3s ease, color 0.3s ease; }
 
 .liquid-glass {
   position: relative;
-  background: rgba(0, 0, 0, 0.4);
+  background: var(--glass-bg);
   backdrop-filter: blur(4px);
   -webkit-backdrop-filter: blur(4px);
   border-radius: 1rem;
@@ -18,24 +65,78 @@ body { @apply bg-black text-white font-sans; }
   inset: 0;
   border-radius: inherit;
   padding: 1px;
-  background: linear-gradient(135deg, rgba(255, 255, 255, 0.35), rgba(255, 255, 255, 0.06) 40%, rgba(255, 255, 255, 0.22));
+  background: linear-gradient(135deg, var(--glass-b1), var(--glass-b2) 40%, var(--glass-b3));
   -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
   -webkit-mask-composite: xor;
   mask-composite: exclude;
   pointer-events: none;
 }
 
-.card { @apply liquid-glass border-0; }
-.input {
-  @apply w-full rounded-lg bg-white/5 border border-white/10 px-3 py-2 text-sm text-white placeholder-gray-500 outline-none focus:border-white/40 transition-colors;
+/* The navbar sits over the hero video — keep it airy (0.2 tint) but legible via blur. */
+.nav-glass { background: var(--nav-bg); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
+
+/* Opaque dropdown surface. Deliberately NOT backdrop-filtered: nesting a blur inside
+   the navbar's blur breaks rendering in Chrome, and menus read better opaque anyway. */
+.panel {
+  border-radius: 1rem;
+  background: var(--panel-bg);
+  border: 1px solid var(--hairline);
+  box-shadow: 0 20px 45px -20px rgba(0, 0, 0, 0.55);
 }
-.btn-primary {
-  @apply inline-flex items-center justify-center gap-2 rounded-full bg-white text-black px-5 py-2.5 text-sm font-medium hover:bg-gray-200 transition-colors disabled:opacity-50 disabled:cursor-not-allowed;
+
+/* Component classes live in the components layer so utility classes (e.g. pl-14,
+   pr-5) reliably override their padding without needing !important. */
+@layer components {
+  .card { @apply liquid-glass border-0; }
+  .input {
+    @apply w-full rounded-lg px-3 py-2 text-sm outline-none transition-colors;
+    background: var(--input-bg);
+    border: 1px solid var(--input-border);
+    color: var(--text-strong);
+  }
+  .input::placeholder { color: var(--text-muted); opacity: 0.85; }
+  .input:focus { border-color: var(--input-focus); }
+  .btn-primary {
+    @apply inline-flex items-center justify-center gap-2 rounded-full px-5 py-2.5 text-sm font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed;
+    background: var(--accent); color: var(--accent-fg);
+  }
+  .btn-primary:hover:not(:disabled) { background: var(--accent-hover); }
+  .btn-ghost {
+    @apply inline-flex items-center justify-center gap-2 rounded-full px-5 py-2.5 text-sm font-medium transition-colors disabled:opacity-50;
+    border: 1px solid var(--input-border); color: var(--text-strong);
+  }
+  .btn-ghost:hover:not(:disabled) { background: var(--surface-strong); }
+  .label { @apply block text-xs uppercase tracking-wider mb-1.5; color: var(--text-muted); }
 }
-.btn-ghost {
-  @apply inline-flex items-center justify-center gap-2 rounded-full border border-white/20 px-5 py-2.5 text-sm font-medium text-white hover:bg-white/10 transition-colors disabled:opacity-50;
-}
-.label { @apply block text-xs uppercase tracking-wider text-gray-400 mb-1.5; }
+
+/* Always light-on-dark, for text/controls sitting over the hero video. */
+.on-media { color: #fff; }
+.on-media-dim { color: rgba(255, 255, 255, 0.82); }
+.on-media .btn-ghost { color: #fff; border-color: rgba(255, 255, 255, 0.5); }
+.on-media .btn-ghost:hover:not(:disabled) { background: rgba(255, 255, 255, 0.14); }
+
+/* ---- Light-mode overrides for the neutral utilities used inline in pages --- */
+:root[data-theme='light'] .bg-black { background-color: #ffffff; }
+:root[data-theme='light'] .bg-white { background-color: var(--accent); }
+:root[data-theme='light'] .fill-white { fill: var(--accent); }
+:root[data-theme='light'] .text-black { color: var(--accent-fg); }
+:root[data-theme='light'] .text-white,
+:root[data-theme='light'] .hover\:text-white:hover { color: var(--text-strong); }
+:root[data-theme='light'] .text-gray-100 { color: #18181b; }
+:root[data-theme='light'] .text-gray-200 { color: #27272a; }
+:root[data-theme='light'] .text-gray-300 { color: #3f3f46; }
+:root[data-theme='light'] .text-gray-400 { color: #52525b; }
+:root[data-theme='light'] .text-gray-500 { color: #71717a; }
+:root[data-theme='light'] .text-gray-600 { color: #a1a1aa; }
+:root[data-theme='light'] .bg-white\/5 { background-color: rgba(0, 0, 0, 0.035); }
+:root[data-theme='light'] .bg-white\/10,
+:root[data-theme='light'] .hover\:bg-white\/10:hover { background-color: rgba(0, 0, 0, 0.06); }
+:root[data-theme='light'] .hover\:bg-white\/5:hover { background-color: rgba(0, 0, 0, 0.035); }
+:root[data-theme='light'] .border-white\/10 { border-color: rgba(0, 0, 0, 0.08); }
+:root[data-theme='light'] .border-white\/15 { border-color: rgba(0, 0, 0, 0.12); }
+:root[data-theme='light'] .border-white\/20 { border-color: rgba(0, 0, 0, 0.16); }
+:root[data-theme='light'] .border-white { border-color: var(--accent); }
+:root[data-theme='light'] .placeholder-gray-500::placeholder { color: #9ca3af; }
 
 @keyframes charIn {
   from { opacity: 0; transform: translateX(-18px); }
@@ -48,9 +149,16 @@ body { @apply bg-black text-white font-sans; }
 }
 .fade-up { opacity: 0; animation: fadeUp 700ms ease forwards; }
 
+/* Staggered entrance for product grids / detail sections. */
+@keyframes riseIn {
+  from { opacity: 0; transform: translateY(18px) scale(0.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+.rise-in { opacity: 0; animation: riseIn 520ms cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+
 @media (prefers-reduced-motion: reduce) {
-  .char-in, .fade-up { animation: none; opacity: 1; transform: none; }
+  .char-in, .fade-up, .rise-in { animation: none; opacity: 1; transform: none; }
 }
 ::-webkit-scrollbar { width: 8px; height: 8px; }
-::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.15); border-radius: 4px; }
+::-webkit-scrollbar-thumb { background: var(--input-border); border-radius: 4px; }
 ::-webkit-scrollbar-track { background: transparent; }

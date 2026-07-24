@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Search, ShoppingCart, Heart, Bell, User as UserIcon, LogOut, Store, Shield, Package } from 'lucide-react';
+import { Search, ShoppingCart, Heart, Bell, User as UserIcon, LogOut, Store, Shield, Package, Sun, Moon } from 'lucide-react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../lib/api';
 import { useAppSelector, useAppDispatch } from '../store';
@@ -8,6 +8,7 @@ import { clearAuth } from '../store/authSlice';
 import { getSocket } from '../lib/socket';
 import type { Notification } from '../types';
 import { dateTime } from '../lib/format';
+import { getTheme, toggleTheme, type Theme } from '../lib/theme';
 
 export default function Navbar() {
   const { user } = useAppSelector((s) => s.auth);
@@ -19,6 +20,7 @@ export default function Navbar() {
   const [showSuggest, setShowSuggest] = useState(false);
   const [showNotif, setShowNotif] = useState(false);
   const [showMenu, setShowMenu] = useState(false);
+  const [theme, setTheme] = useState<Theme>(getTheme());
   const debounce = useRef<ReturnType<typeof setTimeout>>();
 
   const { data: cart } = useQuery({
@@ -69,34 +71,42 @@ export default function Navbar() {
 
   return (
     <header className="sticky top-0 z-50">
-      <nav className="liquid-glass mx-auto mt-3 flex max-w-7xl items-center gap-4 px-5 py-3">
-        <Link to="/" className="text-lg font-semibold tracking-[0.2em]">VEX</Link>
+      <nav className="nav-glass liquid-glass mx-auto mt-3 flex max-w-7xl items-center gap-3 px-5 py-3 md:gap-6 md:px-6">
+        <Link to="/" className="shrink-0 text-lg font-semibold tracking-[0.2em]">VEX</Link>
 
-        <div className="relative hidden flex-1 md:block">
+        <div className="relative mx-auto hidden w-full max-w-xl flex-1 md:block">
           <form onSubmit={(e) => { e.preventDefault(); if (q.trim()) submitSearch(q.trim()); }}>
-            <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500" />
+            <Search size={17} className="pointer-events-none absolute left-5 top-1/2 -translate-y-1/2 text-gray-500" />
             <input
               value={q}
               onChange={(e) => onSearchChange(e.target.value)}
               onFocus={() => suggestions.length && setShowSuggest(true)}
               onBlur={() => setTimeout(() => setShowSuggest(false), 150)}
-              placeholder="Search products, brands and more"
-              className="input pl-9"
+              placeholder="Search for products, brands and categories…"
+              className="input rounded-full py-2.5 pl-14 pr-5"
             />
           </form>
           {showSuggest && suggestions.length > 0 && (
-            <div className="liquid-glass absolute left-0 right-0 top-full mt-2 overflow-hidden py-1">
+            <div className="panel absolute left-0 right-0 top-full mt-2 overflow-hidden py-1">
               {suggestions.map((s) => (
-                <button key={s} onMouseDown={() => submitSearch(s)} className="block w-full px-4 py-2 text-left text-sm text-gray-200 hover:bg-white/10">
-                  {s}
+                <button key={s} onMouseDown={() => submitSearch(s)} className="flex w-full items-center gap-2.5 px-4 py-2.5 text-left text-sm text-gray-200 hover:bg-white/10">
+                  <Search size={13} className="text-gray-500" /> {s}
                 </button>
               ))}
             </div>
           )}
         </div>
 
-        <div className="ml-auto flex items-center gap-1.5">
+        <div className="ml-auto flex shrink-0 items-center gap-1.5">
           <Link to="/shop" className="hidden rounded-full px-3 py-2 text-sm text-gray-300 hover:text-white sm:block">Shop</Link>
+          <button
+            onClick={() => setTheme(toggleTheme())}
+            className="rounded-full p-2 text-gray-300 hover:bg-white/10 hover:text-white"
+            title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+            aria-label="Toggle color theme"
+          >
+            {theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}
+          </button>
           {user && (
             <Link to="/wishlist" className="rounded-full p-2 text-gray-300 hover:bg-white/10 hover:text-white" title="Wishlist"><Heart size={18} /></Link>
           )}
@@ -114,7 +124,7 @@ export default function Navbar() {
                 {(notif?.unread ?? 0) > 0 && <span className="absolute right-1 top-1 h-2 w-2 rounded-full bg-white" />}
               </button>
               {showNotif && (
-                <div className="liquid-glass absolute right-0 top-full mt-2 max-h-96 w-80 overflow-y-auto py-2">
+                <div className="panel absolute right-0 top-full mt-2 max-h-96 w-80 overflow-y-auto py-2">
                   <div className="flex items-center justify-between px-4 py-1">
                     <p className="text-xs uppercase tracking-wider text-gray-400">Notifications</p>
                     <button onClick={() => api.post('/notifications/read-all').then(() => queryClient.invalidateQueries({ queryKey: ['notifications'] }))} className="text-xs text-gray-400 hover:text-white">Mark all read</button>
@@ -138,7 +148,7 @@ export default function Navbar() {
                 <UserIcon size={15} /> <span className="hidden sm:inline max-w-24 truncate">{user.name.split(' ')[0]}</span>
               </button>
               {showMenu && (
-                <div className="liquid-glass absolute right-0 top-full mt-2 w-52 py-2" onClick={() => setShowMenu(false)}>
+                <div className="panel absolute right-0 top-full mt-2 w-52 py-2" onClick={() => setShowMenu(false)}>
                   <Link to="/orders" className="flex items-center gap-2 px-4 py-2 text-sm hover:bg-white/10"><Package size={14} /> My orders</Link>
                   <Link to="/profile" className="flex items-center gap-2 px-4 py-2 text-sm hover:bg-white/10"><UserIcon size={14} /> Profile & security</Link>
                   {(user.role === 'seller' || user.role === 'admin') && (
