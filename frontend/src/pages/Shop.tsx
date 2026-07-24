@@ -98,7 +98,7 @@ export default function Shop() {
             <>
               {(data?.items ?? []).length === 0 && <p className="py-16 text-center text-gray-500">No products match these filters.</p>}
               <div className="grid grid-cols-2 gap-4 md:grid-cols-3">
-                {(data?.items ?? []).map((p) => <ProductCard key={p._id} product={p} />)}
+                {(data?.items ?? []).map((p, i) => <ProductCard key={p._id} product={p} index={i} />)}
               </div>
               {meta && meta.pages > 1 && (
                 <div className="mt-8 flex items-center justify-center gap-2">
