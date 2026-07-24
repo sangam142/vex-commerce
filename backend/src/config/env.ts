@@ -8,6 +8,8 @@ export const env = {
   isProd: process.env.NODE_ENV === 'production',
   port: num(process.env.PORT, 5000),
   clientUrl: process.env.CLIENT_URL || 'http://localhost:5173',
+  // Public base URL of the API itself — used to build OAuth redirect URIs.
+  serverUrl: process.env.SERVER_URL || `http://localhost:${num(process.env.PORT, 5000)}`,
   mongoUri: process.env.MONGO_URI || 'mongodb://localhost:27017/vex_commerce',
   redisUrl: process.env.REDIS_URL || '',
   jwt: {
@@ -26,6 +28,16 @@ export const env = {
   stripe: {
     secretKey: process.env.STRIPE_SECRET_KEY || '',
     webhookSecret: process.env.STRIPE_WEBHOOK_SECRET || '',
+  },
+  oauth: {
+    google: {
+      clientId: process.env.GOOGLE_CLIENT_ID || '',
+      clientSecret: process.env.GOOGLE_CLIENT_SECRET || '',
+    },
+    github: {
+      clientId: process.env.GITHUB_CLIENT_ID || '',
+      clientSecret: process.env.GITHUB_CLIENT_SECRET || '',
+    },
   },
   uploadDir: process.env.UPLOAD_DIR || 'uploads',
   currency: process.env.CURRENCY || 'INR',
