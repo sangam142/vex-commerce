@@ -1,0 +1,185 @@
+import { useMemo, useState } from 'react';
+import { useParams, Link } from 'react-router-dom';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { Heart, ShoppingCart, ThumbsUp, BadgeCheck, Store } from 'lucide-react';
+import { api, apiError } from '../lib/api';
+import type { Product, Review, Meta } from '../types';
+import { inr, dateShort } from '../lib/format';
+import RatingStars from '../components/RatingStars';
+import Spinner from '../components/Spinner';
+import { useToast } from '../components/Toast';
+import { useAppSelector } from '../store';
+
+export default function ProductDetail() {
+  const { slug } = useParams();
+  const toast = useToast();
+  const queryClient = useQueryClient();
+  const { user } = useAppSelector((s) => s.auth);
+  const [imageIdx, setImageIdx] = useState(0);
+  const [selection, setSelection] = useState<Record<string, string>>({});
+  const [reviewForm, setReviewForm] = useState({ rating: 5, comment: '' });
+
+  const { data: product, isLoading } = useQuery({
+    queryKey: ['product', slug],
+    queryFn: async () => (await api.get(`/products/slug/${slug}`)).data.data.product as Product,
+  });
+
+  const { data: reviews } = useQuery({
+    queryKey: ['reviews', product?._id],
+    enabled: Boolean(product),
+    queryFn: async () => (await api.get(`/products/${product!._id}/reviews`)).data.data as { items: Review[]; meta: Meta },
+  });
+
+  const selectedVariant = useMemo(() => {
+    if (!product || product.variants.length === 0) return null;
+    const names = product.attributeOptions.map((o) => o.name);
+    if (!names.every((n) => selection[n])) return null;
+    return product.variants.find((v) => v.attributes.every((a) => selection[a.name] === a.value)) ?? null;
+  }, [product, selection]);
+
+  const price = selectedVariant?.price ?? product?.basePrice ?? 0;
+  const mrp = selectedVariant?.mrp ?? product?.mrp ?? 0;
+  const stock = selectedVariant?.stock ?? product?.stock ?? 0;
+  const needsVariant = (product?.variants.length ?? 0) > 0 && !selectedVariant;
+
+  const addToCart = useMutation({
+    mutationFn: () => api.post('/cart/items', { productId: product!._id, variantSku: selectedVariant?.sku, quantity: 1 }),
+    onSuccess: () => { toast('Added to cart'); queryClient.invalidateQueries({ queryKey: ['cart'] }); },
+    onError: (e) => toast(apiError(e), 'err'),
+  });
+
+  const toggleWish = useMutation({
+    mutationFn: () => api.post('/cart/wishlist/toggle', { productId: product!._id }),
+    onSuccess: (res) => toast(res.data.data.inWishlist ? 'Added to wishlist' : 'Removed from wishlist'),
+    onError: (e) => toast(apiError(e), 'err'),
+  });
+
+  const submitReview = useMutation({
+    mutationFn: () => api.post(`/products/${product!._id}/reviews`, reviewForm),
+    onSuccess: () => {
+      toast('Review posted');
+      setReviewForm({ rating: 5, comment: '' });
+      queryClient.invalidateQueries({ queryKey: ['reviews', product?._id] });
+    },
+    onError: (e) => toast(apiError(e), 'err'),
+  });
+
+  const voteHelpful = useMutation({
+    mutationFn: (reviewId: string) => api.post(`/reviews/${reviewId}/helpful`),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['reviews', product?._id] }),
+  });
+
+  if (isLoading || !product) return <Spinner label="Loading product" />;
+  const off = mrp > price ? Math.round(((mrp - price) / mrp) * 100) : 0;
+
+  return (
+    <div className="mx-auto max-w-7xl px-6 pt-8">
+      <div className="grid gap-10 lg:grid-cols-2">
+        <div>
+          <div className="card overflow-hidden">
+            <img src={product.images[imageIdx]} alt={product.name} className="aspect-square w-full object-cover" />
+          </div>
+          <div className="mt-3 flex gap-2">
+            {product.images.map((img, i) => (
+              <button key={i} onClick={() => setImageIdx(i)} className={`h-16 w-16 overflow-hidden rounded-lg border ${i === imageIdx ? 'border-white' : 'border-white/15'}`}>
+                <img src={img} alt="" className="h-full w-full object-cover" />
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div>
+          <p className="flex items-center gap-1.5 text-sm text-gray-400">
+            <Store size={14} /> {product.store?.name} {product.brand && <>· {product.brand.name}</>}
+          </p>
+          <h1 className="mt-1 text-2xl font-medium">{product.name}</h1>
+          <div className="mt-2"><RatingStars value={product.ratingAvg} count={product.ratingCount} size={16} /></div>
+
+          <div className="mt-4 flex items-baseline gap-3">
+            <span className="text-3xl font-semibold">{inr(price)}</span>
+            {off > 0 && <><span className="text-gray-500 line-through">{inr(mrp)}</span><span className="text-green-400">{off}% off</span></>}
+          </div>
+          <p className="mt-1 text-xs text-gray-500">Inclusive of all taxes · Free delivery over ₹999</p>
+
+          {product.attributeOptions.map((option) => (
+            <div key={option.name} className="mt-5">
+              <p className="label">{option.name}</p>
+              <div className="flex flex-wrap gap-2">
+                {option.values.map((value) => (
+                  <button key={value}
+                    onClick={() => setSelection((s) => ({ ...s, [option.name]: value }))}
+                    className={`rounded-full border px-4 py-1.5 text-sm ${selection[option.name] === value ? 'border-white bg-white text-black' : 'border-white/20 text-gray-300 hover:bg-white/10'}`}>
+                    {value}
+                  </button>
+                ))}
+              </div>
+            </div>
+          ))}
+
+          <p className={`mt-5 text-sm ${stock > 0 ? (stock <= 5 ? 'text-orange-400' : 'text-green-400') : 'text-red-400'}`}>
+            {needsVariant ? 'Select options to see availability' : stock > 0 ? (stock <= 5 ? `Only ${stock} left in stock` : 'In stock') : 'Out of stock'}
+          </p>
+
+          <div className="mt-6 flex gap-3">
+            <button className="btn-primary flex-1" disabled={needsVariant || stock <= 0 || addToCart.isPending} onClick={() => addToCart.mutate()}>
+              <ShoppingCart size={16} /> Add to cart
+            </button>
+            {user && (
+              <button className="btn-ghost" onClick={() => toggleWish.mutate()} title="Wishlist"><Heart size={16} /></button>
+            )}
+          </div>
+
+          <div className="card mt-8 p-5">
+            <h2 className="text-sm font-medium uppercase tracking-wider text-gray-400">About this item</h2>
+            <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-gray-300">{product.description}</p>
+          </div>
+        </div>
+      </div>
+
+      <section className="mt-14 max-w-3xl">
+        <h2 className="text-lg font-medium">Ratings & reviews</h2>
+        {user ? (
+          <div className="card mt-4 p-5">
+            <p className="label">Write a review</p>
+            <div className="flex items-center gap-2">
+              {[1, 2, 3, 4, 5].map((r) => (
+                <button key={r} onClick={() => setReviewForm((f) => ({ ...f, rating: r }))}
+                  className={`text-xl ${r <= reviewForm.rating ? 'text-white' : 'text-gray-600'}`}>★</button>
+              ))}
+            </div>
+            <textarea value={reviewForm.comment} onChange={(e) => setReviewForm((f) => ({ ...f, comment: e.target.value }))}
+              placeholder="Share your experience with this product" rows={3} className="input mt-3" />
+            <button className="btn-primary mt-3" disabled={reviewForm.comment.length < 3 || submitReview.isPending} onClick={() => submitReview.mutate()}>
+              Post review
+            </button>
+          </div>
+        ) : (
+          <p className="mt-3 text-sm text-gray-500"><Link to="/login" className="underline">Sign in</Link> to write a review.</p>
+        )}
+
+        <div className="mt-6 space-y-4">
+          {(reviews?.items ?? []).length === 0 && <p className="text-sm text-gray-500">No reviews yet — be the first.</p>}
+          {(reviews?.items ?? []).map((r) => (
+            <div key={r._id} className="card p-5">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <RatingStars value={r.rating} />
+                  {r.isVerifiedPurchase && <span className="flex items-center gap-1 text-xs text-green-400"><BadgeCheck size={13} /> Verified purchase</span>}
+                </div>
+                <span className="text-xs text-gray-500">{dateShort(r.createdAt)}</span>
+              </div>
+              {r.title && <p className="mt-2 text-sm font-medium">{r.title}</p>}
+              <p className="mt-1 text-sm text-gray-300">{r.comment}</p>
+              <div className="mt-3 flex items-center gap-4 text-xs text-gray-500">
+                <span>{r.user?.name}</span>
+                <button onClick={() => voteHelpful.mutate(r._id)} className="flex items-center gap-1 hover:text-white">
+                  <ThumbsUp size={12} /> Helpful ({r.helpfulVotes.length})
+                </button>
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
+    </div>
+  );
+}
