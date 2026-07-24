@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { api, apiError } from '../lib/api';
 import { useToast } from '../components/Toast';
+import OAuthButtons from '../components/OAuthButtons';
 
 export default function Register() {
   const [form, setForm] = useState({ name: '', email: '', password: '', role: 'customer' as 'customer' | 'seller' });
@@ -37,6 +38,7 @@ export default function Register() {
           </div>
           <button className="btn-primary w-full" disabled={busy}>Create account</button>
         </form>
+        <OAuthButtons />
         <p className="mt-5 text-center text-sm text-gray-400">
           Already have an account? <Link to="/login" className="text-white underline">Sign in</Link>
         </p>
