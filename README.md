@@ -64,7 +64,7 @@ Seeded coupons: `WELCOME10` (10% up to ₹500, min ₹999) · `FLAT200` (₹200 
 
 ## Feature map
 
-**Auth & security** — JWT access tokens (15 min) + rotating refresh tokens in HttpOnly cookies with **reuse detection** (a replayed refresh token revokes every session) · session/device list + "sign out everywhere" · email verification links · password reset via 6-digit OTP (10-min expiry, attempt limits) · TOTP two-factor auth (Google Authenticator) with a proper two-step login · RBAC with 5 roles (customer/seller/admin/delivery/support) and a permission map · Helmet, CORS, rate limiting (per-scope), Mongo-sanitization, bcrypt, audit logs
+**Auth & security** — JWT access tokens (15 min) + rotating refresh tokens in HttpOnly cookies with **reuse detection** (a replayed refresh token revokes every session) · **Google & GitHub OAuth 2.0** sign-in (authorization-code flow, signed-state CSRF protection, auto account linking by verified email, passwordless accounts) that mints the same rotating-refresh session as password login · session/device list + "sign out everywhere" · email verification links · password reset via 6-digit OTP (10-min expiry, attempt limits) · TOTP two-factor auth (Google Authenticator) with a proper two-step login · RBAC with 5 roles (customer/seller/admin/delivery/support) and a permission map · Helmet, CORS, rate limiting (per-scope), Mongo-sanitization, bcrypt, audit logs
 
 **Catalog & search** — categories/subcategories, brands, product variants (e.g. Color × Storage with per-SKU price/stock) · full-text search with weighted indexes · filters (category, brand, price, rating, availability) · 6 sort modes · autocomplete suggestions (cached) · pagination
 
@@ -80,7 +80,7 @@ Seeded coupons: `WELCOME10` (10% up to ₹500, min ₹999) · `FLAT200` (₹200 
 
 Works with zero configuration: everything above, including payments (mock gateway + COD), live sockets, invoices, 2FA, background jobs and caching (in-memory fallbacks when Redis is absent). Emails print to the API console when SMTP isn't configured — so the verification link and password-reset OTP appear in the backend logs.
 
-Needs credentials in `.env`: real Stripe payments/webhooks (`STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`), real email delivery (`SMTP_*`). Razorpay/PayPal and S3/Cloudinary uploads are designed extension points in `services/payment.service.ts` and the upload layer, not implemented. Google/GitHub OAuth is not implemented.
+Needs credentials in `.env`: real Stripe payments/webhooks (`STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`), real email delivery (`SMTP_*`), and Google/GitHub social login (`GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET`, `GITHUB_CLIENT_ID`/`GITHUB_CLIENT_SECRET`). The OAuth flow is fully implemented — the "Continue with Google/GitHub" buttons appear automatically for whichever providers you configure, and stay hidden otherwise; register each provider's callback as `{SERVER_URL}/api/v1/auth/oauth/<provider>/callback`. Razorpay/PayPal and S3/Cloudinary uploads are designed extension points in `services/payment.service.ts` and the upload layer, not implemented.
 
 ## Project structure
 
