@@ -7,6 +7,7 @@ export interface User {
   isEmailVerified: boolean;
   twoFactorEnabled: boolean;
   isActive: boolean;
+  oauthAccounts?: { provider: 'google' | 'github'; linkedAt: string }[];
   createdAt: string;
 }
 

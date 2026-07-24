@@ -15,6 +15,9 @@ export const openapiSpec = {
     '/auth/register': { post: { summary: 'Create an account', tags: ['Auth'], requestBody: { content: { 'application/json': { schema: { type: 'object', properties: { name: { type: 'string' }, email: { type: 'string' }, password: { type: 'string' }, role: { type: 'string', enum: ['customer', 'seller'] } } } } } }, responses: { '201': { description: 'Created' } } } },
     '/auth/login': { post: { summary: 'Sign in (sets refresh cookie, returns access token; may require 2FA step)', tags: ['Auth'], responses: { '200': { description: 'OK' } } } },
     '/auth/refresh': { post: { summary: 'Rotate refresh token and get a new access token', tags: ['Auth'], responses: { '200': { description: 'OK' } } } },
+    '/auth/oauth/providers': { get: { summary: 'List configured social login providers', tags: ['Auth'], responses: { '200': { description: 'OK' } } } },
+    '/auth/oauth/{provider}': { get: { summary: 'Start Google/GitHub OAuth (redirects to the provider consent screen)', tags: ['Auth'], parameters: [{ name: 'provider', in: 'path', required: true, schema: { type: 'string', enum: ['google', 'github'] } }, { name: 'redirect', in: 'query', schema: { type: 'string' } }], responses: { '302': { description: 'Redirect to provider' } } } },
+    '/auth/oauth/{provider}/callback': { get: { summary: 'OAuth callback: exchanges the code, sets the refresh cookie, redirects to the SPA', tags: ['Auth'], parameters: [{ name: 'provider', in: 'path', required: true, schema: { type: 'string', enum: ['google', 'github'] } }], responses: { '302': { description: 'Redirect to client' } } } },
     '/products': {
       get: { summary: 'Search products', tags: ['Products'], parameters: [
         { name: 'q', in: 'query', schema: { type: 'string' } },

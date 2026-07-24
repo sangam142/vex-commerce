@@ -11,12 +11,21 @@ export interface ISession {
   lastUsedAt: Date;
 }
 
+export type OAuthProvider = 'google' | 'github';
+
+export interface IOAuthAccount {
+  provider: OAuthProvider;
+  providerId: string;
+  linkedAt: Date;
+}
+
 export interface IUser {
   name: string;
   email: string;
-  password: string;
+  password?: string;
   role: Role;
   avatar?: string;
+  oauthAccounts: Types.DocumentArray<IOAuthAccount>;
   isEmailVerified: boolean;
   emailVerifyTokenHash?: string;
   passwordResetOtpHash?: string;
@@ -49,13 +58,28 @@ const sessionSchema = new Schema<ISession>(
   { _id: true }
 );
 
+const oauthAccountSchema = new Schema<IOAuthAccount>(
+  {
+    provider: { type: String, enum: ['google', 'github'], required: true },
+    providerId: { type: String, required: true },
+    linkedAt: { type: Date, default: Date.now },
+  },
+  { _id: false }
+);
+
 const userSchema = new Schema<IUser, UserModel, IUserMethods>(
   {
     name: { type: String, required: true, trim: true },
     email: { type: String, required: true, unique: true, lowercase: true, index: true },
-    password: { type: String, required: true, select: false },
+    // Password is optional for accounts created via social login; required otherwise.
+    password: {
+      type: String,
+      select: false,
+      required: function (this: IUser) { return !this.oauthAccounts || this.oauthAccounts.length === 0; },
+    },
     role: { type: String, enum: ROLES, default: 'customer' },
     avatar: String,
+    oauthAccounts: { type: [oauthAccountSchema], default: [] },
     isEmailVerified: { type: Boolean, default: false },
     emailVerifyTokenHash: { type: String, select: false },
     passwordResetOtpHash: { type: String, select: false },
@@ -70,13 +94,18 @@ const userSchema = new Schema<IUser, UserModel, IUserMethods>(
   { timestamps: true }
 );
 
+// Fast lookup when resolving a returning OAuth user.
+userSchema.index({ 'oauthAccounts.provider': 1, 'oauthAccounts.providerId': 1 });
+
 userSchema.pre('save', async function (next) {
-  if (!this.isModified('password')) return next();
+  if (!this.isModified('password') || !this.password) return next();
   this.password = await bcrypt.hash(this.password, 10);
   next();
 });
 
 userSchema.methods.comparePassword = function (candidate: string) {
+  // OAuth-only accounts have no password and can never match a password login.
+  if (!this.password) return Promise.resolve(false);
   return bcrypt.compare(candidate, this.password);
 };
 

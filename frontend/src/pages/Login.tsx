@@ -1,11 +1,12 @@
-import { useState } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { api, apiError, guestId } from '../lib/api';
 import { useAppDispatch } from '../store';
 import { setCredentials } from '../store/authSlice';
 import { connectSocket } from '../lib/socket';
 import { useToast } from '../components/Toast';
+import OAuthButtons from '../components/OAuthButtons';
 import type { User } from '../types';
 
 export default function Login() {
@@ -19,12 +20,24 @@ export default function Login() {
   const location = useLocation();
   const toast = useToast();
   const queryClient = useQueryClient();
+  const [params, setParams] = useSearchParams();
+  const redirectTo = (location.state as { from?: string })?.from || '/';
+
+  // Surface an error bounced back from the OAuth redirect (e.g. cancelled consent).
+  useEffect(() => {
+    const error = params.get('error');
+    if (error) {
+      toast(error, 'err');
+      params.delete('error');
+      setParams(params, { replace: true });
+    }
+  }, [params, setParams, toast]);
 
   const finish = (accessToken: string, user: User) => {
     dispatch(setCredentials({ accessToken, user }));
     connectSocket(accessToken);
     queryClient.clear();
-    navigate((location.state as { from?: string })?.from || '/');
+    navigate(redirectTo);
   };
 
   const submit = async (e: React.FormEvent) => {
@@ -65,6 +78,7 @@ export default function Login() {
             <button className="btn-primary w-full" disabled={busy || code.length !== 6}>Verify</button>
           </form>
         )}
+        {!twoFactorToken && <OAuthButtons redirectTo={redirectTo} />}
         <p className="mt-5 text-center text-sm text-gray-400">
           New to VEX? <Link to="/register" className="text-white underline">Create an account</Link>
         </p>
